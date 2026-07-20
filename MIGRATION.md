@@ -8,19 +8,56 @@ Exact contents of every file referenced here are documented in
 
 ---
 
+## Before you begin — human bootstrap
+
+An agent cannot install or authenticate the tool it is running inside, so do
+these three by hand first, then hand off:
+
+```bash
+# 1. Install Claude Code (Phase 3)
+curl -fsSL https://claude.ai/install.sh | bash
+
+# 2. Clone this repo
+git clone https://github.com/hhhylaiii/claude-code-cheatsheet.git
+
+# 3. Start Claude Code and log in
+cd claude-code-cheatsheet && claude      # then run /login
+```
+
+Then point the agent at this file. Expect a lot of permission prompts on a fresh
+machine — there is no allowlist yet. Consider a more permissive permission mode
+for the session, and stay nearby: roughly six steps need you personally.
+
+---
+
 ## For the Claude Code agent reading this
 
 If you are Claude Code running on the new machine and the user pointed you at
 this file, this is your task list:
 
-1. Work through the phases below **in order** — Phase 5 must come after Phase 4,
-   because the ECC installer rewrites `~/.claude/settings.json`.
-2. Before each install step, check whether the tool is already present
-   (`which brew`, `claude --version`, …) and skip what is already done.
-3. Stop and ask the user for anything interactive: shell logins, OAuth flows,
-   API keys, browser extension permissions. Do not invent credentials.
-4. Finish by running the verification checklist at the bottom and report which
-   items passed.
+1. **Phase 3 and the login half of Phase 6 are already done** — the user did
+   them to get you running. Verify with `claude --version` and move on. You
+   cannot install or authenticate yourself.
+2. Your scope is Phases 1, 2, 4, 5, and the non-login parts of Phase 6.
+3. Work through them **in order** — Phase 5 must come after Phase 4, because the
+   ECC installer rewrites `~/.claude/settings.json`.
+4. Before each install step, check whether the tool is already present
+   (`which brew`, `which gemini`, …) and skip what is already done.
+5. **Hand these back to the user** — you cannot complete them:
+   `xcode-select --install` (GUI dialog), the Homebrew installer (sudo
+   password), the oh-my-zsh installer (interactive, and it overwrites
+   `~/.zshrc` — back up any existing one first), `gemini` first-run login
+   (browser OAuth), the Chrome extension and its per-site permissions,
+   re-connecting claude.ai connectors, and pasting real API keys. Never invent
+   credentials.
+6. Remember that **shell state does not persist between your Bash calls**.
+   Exporting `ECC_HOOK_PROFILE` in one call does not carry to the next — write
+   it into `~/.zshrc` and verify by reading the file, not by echoing the
+   variable.
+7. Finish by running the verification checklist at the bottom, reporting which
+   items passed, and telling the user to **restart Claude Code**. `CLAUDE.md`,
+   `settings.json`, and the ECC hooks are all read at session start, so none of
+   what you just installed is active in your own session.
 
 ---
 
@@ -87,6 +124,8 @@ source ~/.zshrc
 ---
 
 ## Phase 3 — Claude Code
+
+> Already done if you followed the bootstrap section above — just verify.
 
 ```bash
 # Native install (installs to ~/.local/share/claude, symlinked at ~/.local/bin/claude)

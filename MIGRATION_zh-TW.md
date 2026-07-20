@@ -6,17 +6,49 @@
 
 ---
 
+## 開始之前 — 需由本人手動完成的啟動步驟
+
+agent 無法安裝或驗證它自己所執行的那個工具，所以以下三件事必須先手動完成，
+之後才能交棒給 agent：
+
+```bash
+# 1. 安裝 Claude Code（階段 3）
+curl -fsSL https://claude.ai/install.sh | bash
+
+# 2. clone 此 repo
+git clone https://github.com/hhhylaiii/claude-code-cheatsheet.git
+
+# 3. 啟動 Claude Code 並登入
+cd claude-code-cheatsheet && claude      # 接著執行 /login
+```
+
+然後再叫 agent 讀這份文件。全新機器上還沒有權限白名單，預期會跳出大量權限確認 —
+可考慮該 session 使用較寬鬆的權限模式，並待在旁邊：大約有六個步驟需要你本人操作。
+
+---
+
 ## 給讀到這份文件的 Claude Code agent
 
 如果你是在新機器上執行的 Claude Code，而使用者要你看這份文件，以下是你的任務清單：
 
-1. **依序**執行下方各階段 — 階段 5 必須在階段 4 之後，因為 ECC 安裝程式會覆寫
+1. **階段 3 與階段 6 的登入部分已經完成** — 使用者為了讓你能運行已經先做完了。
+   用 `claude --version` 確認後就往下走。你無法安裝或驗證你自己。
+2. 你的負責範圍是階段 1、2、4、5，以及階段 6 中不需登入的部分。
+3. **依序**執行 — 階段 5 必須在階段 4 之後，因為 ECC 安裝程式會覆寫
    `~/.claude/settings.json`。
-2. 每個安裝步驟前，先檢查工具是否已存在（`which brew`、`claude --version`…），
+4. 每個安裝步驟前，先檢查工具是否已存在（`which brew`、`which gemini`…），
    已完成的就跳過。
-3. 遇到任何需要互動的環節請停下來詢問使用者：shell 登入、OAuth 流程、API 金鑰、
-   瀏覽器擴充功能權限。不要自行編造憑證。
-4. 最後執行底部的驗證檢查清單，並回報哪些項目通過。
+5. **以下請交回給使用者**，你無法完成：`xcode-select --install`（GUI 對話框）、
+   Homebrew 安裝程式（需 sudo 密碼）、oh-my-zsh 安裝程式（互動式，且會覆蓋
+   `~/.zshrc` — 請先備份既有檔案）、`gemini` 首次登入（瀏覽器 OAuth）、
+   Chrome 擴充功能與其逐站權限、重新連接 claude.ai 連接器、貼上真實 API 金鑰。
+   絕不要自行編造憑證。
+6. 注意 **shell 狀態不會在你的各次 Bash 呼叫之間保留**。在某一次呼叫中
+   export `ECC_HOOK_PROFILE` 不會延續到下一次 — 請把它寫進 `~/.zshrc`，
+   並以讀取檔案內容的方式驗證，而不是用 echo 變數。
+7. 最後執行底部的驗證檢查清單、回報哪些項目通過，並告訴使用者**重新啟動
+   Claude Code**。`CLAUDE.md`、`settings.json` 與 ECC hooks 都是在 session
+   啟動時讀取的，所以你剛裝好的東西在你自己這個 session 內都尚未生效。
 
 ---
 
@@ -82,6 +114,8 @@ source ~/.zshrc
 ---
 
 ## 階段 3 — Claude Code
+
+> 若已依照上方的啟動步驟完成，此階段只需驗證即可。
 
 ```bash
 # 原生安裝（安裝至 ~/.local/share/claude，並在 ~/.local/bin/claude 建立符號連結）
