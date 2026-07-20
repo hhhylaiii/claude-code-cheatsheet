@@ -3,6 +3,7 @@
 > Quick reference for common operations. Full documentation at [official docs](https://docs.anthropic.com/en/docs/claude-code).
 
 Personal configuration notes: [my-config.md](my-config.md).
+Setting this up on a new Mac: [MIGRATION.md](MIGRATION.md).
 
 ---
 

@@ -3,6 +3,7 @@
 > 常用操作的快速參考。完整文件請參閱[官方文件](https://docs.anthropic.com/en/docs/claude-code)。
 
 個人配置筆記：[my-config.md](my-config.md)。
+在新 Mac 上重建此環境：[MIGRATION_zh-TW.md](MIGRATION_zh-TW.md)。
 
 ---
 
