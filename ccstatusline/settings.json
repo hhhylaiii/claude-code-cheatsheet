@@ -1,0 +1,72 @@
+{
+  "version": 4,
+  "lines": [
+    [
+      {
+        "id": "m",
+        "type": "model",
+        "color": "ansi256:116"
+      },
+      {
+        "id": "es",
+        "type": "custom-text",
+        "color": "ansi256:249",
+        "customText": " · "
+      },
+      {
+        "id": "e",
+        "type": "thinking-effort",
+        "color": "ansi256:116",
+        "rawValue": true
+      },
+      {
+        "id": "s1",
+        "type": "separator",
+        "color": "ansi256:243"
+      },
+      {
+        "id": "lc",
+        "type": "custom-text",
+        "color": "ansi256:249",
+        "customText": "ctx ",
+        "merge": "no-padding"
+      },
+      {
+        "id": "c",
+        "type": "context-percentage",
+        "color": "ansi256:255",
+        "rawValue": true,
+        "numberFormat": {
+          "decimals": 0
+        }
+      }
+    ]
+  ],
+  "flexMode": "full",
+  "compactThreshold": 60,
+  "colorLevel": 2,
+  "defaultPaddingSide": "both",
+  "inheritSeparatorColors": false,
+  "globalBold": false,
+  "gitCacheTtlSeconds": 5,
+  "terminalWidthCacheTtlSeconds": 5,
+  "customCommandCacheTtlSeconds": 0,
+  "minimalistMode": false,
+  "powerline": {
+    "enabled": false,
+    "separators": [
+      ""
+    ],
+    "separatorInvertBackground": [
+      false
+    ],
+    "startCaps": [],
+    "endCaps": [],
+    "autoAlign": false,
+    "continueThemeAcrossLines": false
+  },
+  "installation": {
+    "method": "pinned",
+    "installedVersion": "2.2.30"
+  }
+}

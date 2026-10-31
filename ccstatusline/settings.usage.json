@@ -1,0 +1,195 @@
+{
+  "version": 4,
+  "lines": [
+    [
+      {
+        "id": "m",
+        "type": "model",
+        "color": "ansi256:116"
+      },
+      {
+        "id": "es",
+        "type": "custom-text",
+        "color": "ansi256:249",
+        "customText": " · "
+      },
+      {
+        "id": "e",
+        "type": "thinking-effort",
+        "color": "ansi256:116",
+        "rawValue": true
+      },
+      {
+        "id": "s1",
+        "type": "separator",
+        "color": "ansi256:243"
+      },
+      {
+        "id": "lc",
+        "type": "custom-text",
+        "color": "ansi256:249",
+        "customText": "ctx ",
+        "merge": "no-padding"
+      },
+      {
+        "id": "c",
+        "type": "context-percentage",
+        "color": "ansi256:255",
+        "rawValue": true,
+        "numberFormat": {
+          "decimals": 0
+        }
+      },
+      {
+        "id": "s2",
+        "type": "separator",
+        "color": "ansi256:243"
+      },
+      {
+        "id": "g",
+        "type": "git-branch",
+        "color": "ansi256:250"
+      },
+      {
+        "id": "s3",
+        "type": "separator",
+        "color": "ansi256:243"
+      },
+      {
+        "id": "gc",
+        "type": "git-changes",
+        "color": "ansi256:249"
+      }
+    ],
+    [
+      {
+        "id": "l5",
+        "type": "custom-text",
+        "color": "ansi256:249",
+        "customText": "5h ",
+        "merge": "no-padding"
+      },
+      {
+        "id": "u5",
+        "type": "session-usage",
+        "color": "ansi256:255",
+        "numberFormat": {
+          "decimals": 0
+        },
+        "rawValue": true
+      },
+      {
+        "id": "au5",
+        "type": "custom-text",
+        "color": "ansi256:246",
+        "customText": " ↻ "
+      },
+      {
+        "id": "r5",
+        "type": "reset-timer",
+        "color": "ansi256:252",
+        "rawValue": true,
+        "metadata": {
+          "compact": "true"
+        }
+      },
+      {
+        "id": "s4",
+        "type": "separator",
+        "color": "ansi256:243"
+      },
+      {
+        "id": "l7",
+        "type": "custom-text",
+        "color": "ansi256:249",
+        "customText": "7d ",
+        "merge": "no-padding"
+      },
+      {
+        "id": "u7",
+        "type": "weekly-usage",
+        "color": "ansi256:255",
+        "numberFormat": {
+          "decimals": 0
+        },
+        "rawValue": true
+      },
+      {
+        "id": "au7",
+        "type": "custom-text",
+        "color": "ansi256:246",
+        "customText": " ↻ "
+      },
+      {
+        "id": "r7",
+        "type": "weekly-reset-timer",
+        "color": "ansi256:252",
+        "rawValue": true,
+        "metadata": {
+          "compact": "true"
+        }
+      },
+      {
+        "id": "s5",
+        "type": "separator",
+        "color": "ansi256:243"
+      },
+      {
+        "id": "lf",
+        "type": "custom-text",
+        "color": "ansi256:249",
+        "customText": "Fable ",
+        "merge": "no-padding"
+      },
+      {
+        "id": "uf",
+        "type": "fable-weekly-usage",
+        "color": "ansi256:255",
+        "numberFormat": {
+          "decimals": 0
+        },
+        "rawValue": true
+      },
+      {
+        "id": "auf",
+        "type": "custom-text",
+        "color": "ansi256:246",
+        "customText": " ↻ "
+      },
+      {
+        "id": "rf",
+        "type": "custom-command",
+        "color": "ansi256:252",
+        "commandPath": "python3 /Users/YOUR_USERNAME/.config/ccstatusline/fable-reset.py",
+        "timeout": 1000
+      }
+    ]
+  ],
+  "flexMode": "full",
+  "compactThreshold": 60,
+  "colorLevel": 2,
+  "defaultPaddingSide": "both",
+  "inheritSeparatorColors": false,
+  "globalBold": false,
+  "gitCacheTtlSeconds": 5,
+  "terminalWidthCacheTtlSeconds": 5,
+  "customCommandCacheTtlSeconds": 0,
+  "minimalistMode": false,
+  "powerline": {
+    "enabled": false,
+    "separators": [
+      ""
+    ],
+    "separatorInvertBackground": [
+      false
+    ],
+    "startCaps": [],
+    "endCaps": [],
+    "autoAlign": false,
+    "continueThemeAcrossLines": false
+  },
+  "installation": {
+    "method": "pinned",
+    "installedVersion": "2.2.30"
+  }
+}
