@@ -4,6 +4,8 @@
 
 Personal configuration notes: [my-config.md](my-config.md).
 Setting this up on a new Mac: [MIGRATION.md](MIGRATION.md).
+Dev habits (output style, plan, commits, PR body): [habits/README.md](habits/README.md).
+Personal clean-context code review (`/clean-review`): [review-harness/README.md](review-harness/README.md).
 
 ---
 

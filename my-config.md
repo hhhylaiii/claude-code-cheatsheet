@@ -1,7 +1,9 @@
 # My Claude Code Config
 
-> Last updated: 2026-07-20
+> Last updated: 2026-10-31
 > New machine setup: see [MIGRATION.md](MIGRATION.md).
+> Dev habits (plan, commits, PR body, review): see [habits/README.md](habits/README.md).
+> Personal code review harness: see [review-harness/README.md](review-harness/README.md).
 
 ---
 
@@ -14,11 +16,27 @@ Only the hand-written parts are shown below. Everything under `hooks` other than
 ```json
 {
   "model": "opus",
-  "effortLevel": "high",
+  "outputStyle": "owen-brief",
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
+  "modelSettings": {
+    "claude-opus-5": { "effortLevel": "high" },
+    "claude-fable-5": { "effortLevel": "high" },
+    "claude-opus-5-5": { "effortLevel": "xhigh", "autoCompactWindow": 600000 },
+    "claude-fable-5-1": { "effortLevel": "xhigh", "autoCompactWindow": 600000 }
+  },
   "statusLine": {
     "type": "command",
-    "command": "bash /Users/YOUR_USERNAME/.claude/statusline-command.sh"
+    "command": "ccstatusline",
+    "padding": 0,
+    "refreshInterval": 10
   },
+  "theme": "dark",
+  "tui": "fullscreen",
+  "showTurnDuration": false,
   "hooks": {
     "Notification": [
       {
@@ -42,8 +60,12 @@ Only the hand-written parts are shown below. Everything under `hooks` other than
 | Setting | Description |
 |---------|-------------|
 | `model` | Default model for new sessions (also settable with `/model`) |
-| `effortLevel` | Default reasoning effort (also settable per-session with `/effort`) |
-| `statusLine` | Custom status line — runs an external script and displays its output |
+| `outputStyle` | Reply format for the main session — see [Output Style](#output-style-owen-brief) |
+| `attribution` | Empty strings remove the Claude co-author trailer from commits and the "Generated with Claude Code" line from PRs; enforces the CLAUDE.md rule at the harness level |
+| `modelSettings` | Per-model defaults: reasoning effort and auto-compact window (replaces the old top-level `effortLevel`) |
+| `statusLine` | Runs `ccstatusline` every 10 s — see [ccstatusline](#ccstatusline) |
+| `theme` / `tui` | Dark theme, fullscreen TUI |
+| `showTurnDuration` | Hide the per-turn duration line |
 | `hooks.Notification` | Filters notification payloads and only triggers a macOS alert for actual permission requests |
 
 After ECC is installed, `settings.json` also contains ECC-generated hooks for
@@ -70,38 +92,101 @@ Full script: [`notification-permission-filter.js`](notification-permission-filte
 
 ---
 
-## `~/.claude/statusline-command.sh`
+## Output Style: `owen-brief`
 
-Custom status line script. Output format:
+> Last updated: 2026-10-31
+
+File: [`output-styles/owen-brief.md`](output-styles/owen-brief.md) → `~/.claude/output-styles/owen-brief.md`,
+enabled globally with `"outputStyle": "owen-brief"` in `~/.claude/settings.json`.
+
+Replies are split into five blocks in a fixed order, each written only when needed:
+`TL;DR` → `要拍板` (decisions I must make) → `ELI5` → `下一步` (next step) → `細節（可略）` (details, skippable).
+The first sentence is always the answer or the status. Error output, failing tests,
+security warnings and destructive-action confirmations are always shown in full.
+
+- Do not run `/output-style` inside a repo: it writes `.claude/settings.local.json`
+  for that project and overrides the global setting.
+- Output styles do not apply to subagents; `/clean-review` reviewers have their own
+  reviewer-first report format.
+- Restart old sessions after changing it.
+
+---
+
+## ccstatusline
+
+> Last updated: 2026-10-31
+> Repo: [sirmalloc/ccstatusline](https://github.com/sirmalloc/ccstatusline), pinned to `2.2.30`
+
+```bash
+npm install -g ccstatusline@2.2.30
+mkdir -p ~/.config/ccstatusline
+cp ccstatusline/settings.json ~/.config/ccstatusline/settings.json
+```
+
+Then set `statusLine` in `~/.claude/settings.json` as shown above. Run `ccstatusline` directly
+in a terminal to open its interactive editor.
+
+### Current layout — [`ccstatusline/settings.json`](ccstatusline/settings.json)
+
+One line, 256-color palette, no powerline:
 
 ```
-Context [████░░░░░░] 34% | Usage [█░░░░░░░░░] 9% (4h 41m / 5h) | [██░░░░░░░░] 18% (2d 5h / 7d)
+Model: Opus 5.5 · xhigh | ctx 34%
 ```
 
-Three sections separated by `|`:
+| Widget | Color | Notes |
+|--------|-------|-------|
+| `model` | `ansi256:116` | |
+| `custom-text` ` · ` | `ansi256:249` | |
+| `thinking-effort` | `ansi256:116` | raw value |
+| `separator` | `ansi256:243` | |
+| `custom-text` `ctx ` + `context-percentage` | `ansi256:249` / `ansi256:255` | no padding between them, 0 decimals |
 
-| Section | Description |
-|---------|-------------|
-| Context | Current context window usage percentage |
-| Usage (5h) | 5-hour rate limit — elapsed time / 5h |
-| Usage (7d) | 7-day rate limit — elapsed time / 7d |
+### Optional usage layout — [`ccstatusline/settings.usage.json`](ccstatusline/settings.usage.json)
 
-Full script: [`statusline-command.sh`](statusline-command.sh)
+Two lines: the same first line plus git branch and git changes, and a second line with
+5-hour usage, 7-day usage and the Fable weekly quota, each followed by its reset timer.
+
+```
+Model: Opus 5.5 · xhigh | ctx 34% | ⎇ main | (+130,-24)
+5h 13% ↻ 1h54m | 7d 82% ↻ 4d11h54m | Fable 18% ↻ 4d11h54m
+```
+
+This was the work machine's layout until 2026-10-19; it now runs the one-line layout above.
+Try a layout without installing it: `ccstatusline --config <file> < sample-input.json`.
+The Fable reset countdown is a
+`custom-command` widget running [`ccstatusline/fable-reset.py`](ccstatusline/fable-reset.py),
+which reads ccstatusline's own cache at `~/.cache/ccstatusline/usage.json`:
+
+```bash
+cp ccstatusline/settings.usage.json ~/.config/ccstatusline/settings.json
+cp ccstatusline/fable-reset.py ~/.config/ccstatusline/fable-reset.py
+sed -i '' "s/YOUR_USERNAME/$(whoami)/" ~/.config/ccstatusline/settings.json
+```
+
+### Legacy: `~/.claude/statusline-command.sh`
+
+The bash script [`statusline-command.sh`](statusline-command.sh) is the previous status line
+(context bar plus 5h / 7d usage bars). It is kept as a fallback for machines without Node:
+
+```json
+"statusLine": { "type": "command", "command": "bash /Users/YOUR_USERNAME/.claude/statusline-command.sh" }
+```
 
 ---
 
 ## `~/.claude/CLAUDE.md`
 
-Global behavior instructions applied to all projects:
+Global behavior instructions applied to all projects. Full file: [`CLAUDE.md`](CLAUDE.md)
+(Traditional Chinese: [`CLAUDE_zh-TW.md`](CLAUDE_zh-TW.md)). Sections:
 
-```markdown
-- Always reply in Traditional Chinese (繁體中文).
-- Always write git commit messages in English using the format "type: description", where type is one of: feat, fix, chore, test, docs, refactor, style, perf.
-- After modifying any code, automatically suggest a git commit message in English based on the changes made.
-- When creating git commits, do NOT add "Co-Authored-By: Claude" or any Claude-related information to the commit message.
-- When creating PR descriptions, do NOT include "🤖 Generated with Claude Code" or any Claude-related attribution.
-- Always write code comments in English.
-```
+| Section | Content |
+|---------|---------|
+| Global Instructions | Reply in Traditional Chinese; English conventional commits; no Claude attribution; English code text; short docstrings (hard rule); no `#` comments |
+| Dev Workflow | Investigate before editing; plan file location and template; segmented commits, no push without asking; reviewer-first PR body; `/clean-review` at most two rounds; live-caller check |
+| Tool Routing: Gemini CLI | Delegate simple lookups to `gemini -p` |
+
+The reasoning behind each habit is in [habits/README.md](habits/README.md).
 
 ---
 

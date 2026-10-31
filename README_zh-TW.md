@@ -4,6 +4,8 @@
 
 個人配置筆記：[my-config.md](my-config.md)。
 在新 Mac 上重建此環境：[MIGRATION_zh-TW.md](MIGRATION_zh-TW.md)。
+開發習慣（output style、plan、commit、PR 內文）：[habits/README.md](habits/README.md)。
+個人版乾淨 context code review（`/clean-review`）：[review-harness/README.md](review-harness/README.md)。
 
 ---
 

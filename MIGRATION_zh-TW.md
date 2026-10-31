@@ -56,7 +56,8 @@ cd claude-code-cheatsheet && claude      # 接著執行 /login
 
 | 類別 | 項目 | 動作 |
 |------|------|------|
-| **從此 repo 複製** | `CLAUDE.md`、`statusline-command.sh`、`notification-permission-filter.js`，以及 `my-config.md` 中的 `settings.json` 片段與 `.zshrc` 片段 | 手動複製到對應位置 |
+| **從此 repo 複製** | `CLAUDE.md`、`notification-permission-filter.js`、`ccstatusline/settings.json`，以及 `my-config.md` 中的 `settings.json` 片段與 `.zshrc` 片段 | 手動複製到對應位置 |
+| **由此 repo 的 `install.sh` 安裝** | `output-styles/owen-brief.md`、`/clean-review` skill、`clean-*` agents、`habits/templates/*.md` | `./install.sh --link`（在 ECC 之後） |
 | **由安裝程式重建** | `~/.claude/rules/`、`agents/`、`commands/`、`skills/`、`hooks/`、`scripts/`、`settings.json` 中 ECC 產生的 hooks、`mcp-configs/mcp-servers.json` | 重跑 ECC `install.sh`；絕不手動複製 |
 | **絕對不要複製** | `~/.claude.json`、`history.jsonl`、`session-data/`、`sessions/`、`session-env/`、`telemetry/`、`cache/`、`backups/`、`file-history/`、`paste-cache/`、`shell-snapshots/`、`bash-commands.log`、`cost-tracker.log` | 留在舊機器 — 屬於本機狀態 |
 
@@ -75,7 +76,7 @@ xcode-select --install
 # Homebrew
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 
-# Node.js（ECC hooks 是 Node 腳本，必裝）
+# Node.js（ECC hooks 與 ccstatusline 都需要，必裝）
 brew install node
 
 # bun（選用 — 只有想讓 $BUN_INSTALL PATH 生效才需要）
@@ -161,9 +162,14 @@ cd claude-code-cheatsheet
 # 全域指令
 cp CLAUDE.md ~/.claude/CLAUDE.md
 
-# 狀態列腳本
-cp statusline-command.sh ~/.claude/statusline-command.sh
-chmod +x ~/.claude/statusline-command.sh
+# Output style、/clean-review harness、plan 與 PR 模板
+./install.sh --dry-run
+./install.sh --link
+
+# 狀態列
+npm install -g ccstatusline@2.2.30
+mkdir -p ~/.config/ccstatusline
+cp ccstatusline/settings.json ~/.config/ccstatusline/settings.json
 
 # 通知過濾 hook
 mkdir -p ~/.claude/scripts/hooks
@@ -171,8 +177,15 @@ cp notification-permission-filter.js ~/.claude/scripts/hooks/
 ```
 
 接著把 [my-config.md → `~/.claude/settings.json`](my-config.md#claudesettingsjson)
-中的個人設定合併進既有的 `~/.claude/settings.json`：`model`、`effortLevel`、
-`statusLine` 以及 `Notification` hook。ECC 產生的 hooks 一律不要動。
+中的個人設定合併進既有的 `~/.claude/settings.json`：`model`、`outputStyle`、
+`attribution`、`modelSettings`、`statusLine`、`theme`、`tui`、`showTurnDuration`
+以及 `Notification` hook。ECC 產生的 hooks 一律不要動。
+
+> `install.sh` 必須在 ECC 之後跑：review agents 加了 `clean-` 前綴，不會跟 ECC 自己的
+> `code-reviewer` 撞名，但 `~/.claude/agents/`、`skills/` 仍由 ECC 安裝程式管理。
+> 之後重裝 ECC，要再跑一次 `./install.sh --link`。
+> 帶用量額度的兩行 ccstatusline 版面是選用，見
+> [my-config.md → ccstatusline](my-config.md#ccstatusline)。
 
 > JSON 內不會展開 `~`。`settings.json` 中的絕對路徑必須完整寫出，並把
 > `YOUR_USERNAME` 換成新帳號的短使用者名稱（用 `whoami` 確認 — 可能與舊機器不同）。
@@ -210,12 +223,18 @@ gemini --version                 # Gemini CLI 已安裝
 ls ~/.claude/CLAUDE.md           # 全域指令已就位
 ls ~/.claude/scripts/hooks/notification-permission-filter.js
 ls ~/.claude/commands | head     # ECC 指令已安裝
+ls ~/.claude/output-styles/owen-brief.md ~/.claude/skills/clean-review/SKILL.md
+ls ~/.claude/agents/clean-*.md   # clean-reviewer、clean-spec-auditor、clean-skeptic
+ls ~/.claude/templates/          # plan-template.md、pr-body-template.md
+command -v ccstatusline          # 狀態列執行檔在 PATH 上
 ```
 
 接著在 Claude Code 內確認：
 
 - `/doctor` 沒有回報設定錯誤
-- 自訂狀態列有正常顯示（context % 與用量進度條）
+- 狀態列顯示 `Model: … · <effort> | ctx N%`
+- 回覆照 owen-brief（第一句是狀態，長回覆有 `**TL;DR**`）
+- 指令清單有 `/clean-review`，`/agents` 看得到三個 `clean-*` agent
 - `/plan` 可以解析 — 確認 ECC 指令已載入
 - Claude 以繁體中文回覆 — 確認 `CLAUDE.md` 有被讀取
 

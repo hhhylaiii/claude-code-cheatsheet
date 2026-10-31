@@ -65,7 +65,8 @@ this file, this is your task list:
 
 | Category | Items | Action |
 |----------|-------|--------|
-| **Copy from this repo** | `CLAUDE.md`, `statusline-command.sh`, `notification-permission-filter.js`, the `settings.json` fragments and `.zshrc` snippets in `my-config.md` | Copy by hand into place |
+| **Copy from this repo** | `CLAUDE.md`, `notification-permission-filter.js`, `ccstatusline/settings.json`, the `settings.json` fragments and `.zshrc` snippets in `my-config.md` | Copy by hand into place |
+| **Installed by this repo's `install.sh`** | `output-styles/owen-brief.md`, the `/clean-review` skill, the `clean-*` agents, `habits/templates/*.md` | `./install.sh --link` (after ECC) |
 | **Rebuilt by installer** | `~/.claude/rules/`, `agents/`, `commands/`, `skills/`, `hooks/`, `scripts/`, ECC's hooks in `settings.json`, `mcp-configs/mcp-servers.json` | Re-run ECC `install.sh`; never hand-copy |
 | **Never copy** | `~/.claude.json`, `history.jsonl`, `session-data/`, `sessions/`, `session-env/`, `telemetry/`, `cache/`, `backups/`, `file-history/`, `paste-cache/`, `shell-snapshots/`, `bash-commands.log`, `cost-tracker.log` | Leave behind — machine-local state |
 
@@ -84,7 +85,7 @@ xcode-select --install
 # Homebrew
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 
-# Node.js (required by ECC hooks, which are Node scripts)
+# Node.js (required by ECC hooks and ccstatusline)
 brew install node
 
 # bun (optional — only if you want the $BUN_INSTALL PATH entry to resolve)
@@ -173,9 +174,14 @@ cd claude-code-cheatsheet
 # Global instructions
 cp CLAUDE.md ~/.claude/CLAUDE.md
 
-# Status line script
-cp statusline-command.sh ~/.claude/statusline-command.sh
-chmod +x ~/.claude/statusline-command.sh
+# Output style, /clean-review harness, plan and PR templates
+./install.sh --dry-run
+./install.sh --link
+
+# Status line
+npm install -g ccstatusline@2.2.30
+mkdir -p ~/.config/ccstatusline
+cp ccstatusline/settings.json ~/.config/ccstatusline/settings.json
 
 # Notification filter hook
 mkdir -p ~/.claude/scripts/hooks
@@ -184,8 +190,15 @@ cp notification-permission-filter.js ~/.claude/scripts/hooks/
 
 Then merge the personal keys from
 [my-config.md → `~/.claude/settings.json`](my-config.md#claudesettingsjson)
-into the existing `~/.claude/settings.json`: `model`, `effortLevel`,
-`statusLine`, and the `Notification` hook. Leave every ECC-generated hook alone.
+into the existing `~/.claude/settings.json`: `model`, `outputStyle`,
+`attribution`, `modelSettings`, `statusLine`, `theme`, `tui`, `showTurnDuration`,
+and the `Notification` hook. Leave every ECC-generated hook alone.
+
+> `install.sh` must run after ECC: the `clean-` prefix keeps the review agents from
+> colliding with ECC's own `code-reviewer`, but ECC's installer still owns
+> `~/.claude/agents/` and `skills/`. Re-run `./install.sh --link` after any ECC reinstall.
+> The two-line ccstatusline layout with usage quotas is optional — see
+> [my-config.md → ccstatusline](my-config.md#ccstatusline).
 
 > `~` does not expand inside JSON. Absolute paths in `settings.json` must be
 > written out in full, with `YOUR_USERNAME` replaced by the new account's
@@ -226,12 +239,18 @@ gemini --version                 # Gemini CLI installed
 ls ~/.claude/CLAUDE.md           # global instructions in place
 ls ~/.claude/scripts/hooks/notification-permission-filter.js
 ls ~/.claude/commands | head     # ECC commands installed
+ls ~/.claude/output-styles/owen-brief.md ~/.claude/skills/clean-review/SKILL.md
+ls ~/.claude/agents/clean-*.md   # clean-reviewer, clean-spec-auditor, clean-skeptic
+ls ~/.claude/templates/          # plan-template.md, pr-body-template.md
+command -v ccstatusline          # status line binary on PATH
 ```
 
 Then inside Claude Code:
 
 - `/doctor` reports no configuration errors
-- The custom status line renders (context % and usage bars)
+- The status line renders `Model: … · <effort> | ctx N%`
+- Replies follow owen-brief (status first, `**TL;DR**` on long answers)
+- `/clean-review` is listed, and `/agents` shows the three `clean-*` agents
 - `/plan` resolves — confirms ECC commands loaded
 - Claude replies in Traditional Chinese — confirms `CLAUDE.md` is being read
 
