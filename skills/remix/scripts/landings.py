@@ -3,7 +3,7 @@ import numpy as np
 from scipy.signal import fftconvolve
 
 from sampler import PRE, note, shot
-from synth import SR, comp, fade, flt, hz, limit, tt
+from synth import SR, comp, fade, flt, limit, tt
 
 GRAN, TIMPANI = 29.0, 42.26
 
@@ -90,13 +90,6 @@ def room(x, size=2.6):
         ir[int(at * SR)] += np.array([side, 1 - side]) * 14 * (0.08 - at) / 0.08
     tail = int(0.7 * size * SR)
     return fade(fftconvolve(np.pad(x, ((0, tail), (0, 0))), ir / np.sqrt((ir**2).sum(0)), axes=0)[: len(x) + tail], 0.001, 0.5)
-
-
-def floor(r, d):
-    """A quiet, clean sub note that holds the root under the drums."""
-    t, n = tt(d), r - 12 if r >= 40 else r
-    x = np.sin(2 * np.pi * np.cumsum(hz(n) + 0.5 * hz(n) * np.exp(-t * 22)) / SR) * np.exp(-t * 0.9)
-    return fade(x, 0.004, 0.12)
 
 
 HITS = dict(piano=piano, orchestra=orchestra, strings=strings, drums=drums, gong=gong)

@@ -99,8 +99,6 @@ def load(path):
         if not 0 <= a <= b <= last:
             problems.append(f"bars {a}-{b} are outside 0-{last}")
     problems += [f"unknown hit {h}, use one of {', '.join(HITS)}" for h in plan.get("hits", []) if h not in HITS]
-    if plan.get("landing", "space") not in ("space", "run"):
-        problems.append("landing must be space or run")
     if plan["steps"] not in (12, 16) or plan.get("style", "drill") not in ("drill", "jersey"):
         problems.append("steps must be 12 or 16 and style drill or jersey")
     if problems:
@@ -160,7 +158,7 @@ def cmd_who(args):
     stems.stretch(Path(plan["work"]), plan["rate256"])
     piece = Arrangement(Song(plan, Path(plan["work"]))).build()
     levels, times = {**LEVELS, **plan["levels"]}, np.arange(args.start, args.end, 0.5)
-    names = dict(vox="voice", low="low voice", kick="kick", snr="snare/clap", roll="build drums", hat="cymbals", hey="shouts", fx="riser/crash", bass="808 bass", lead="pads", gtr="song (quiet parts)", bed="song (loud parts)", hit="landing hit", sub="landing sub")
+    names = dict(vox="voice", low="low voice", kick="kick", snr="snare/clap", roll="build drums", hat="cymbals", hey="shouts", fx="riser/crash", bass="808 bass", lead="pads", gtr="song (quiet parts)", bed="song (loud parts)", hit="landing hit")
     print("seconds".ljust(20) + "".join(f"{t:6.1f}" for t in times))
     for bus in piece.m.b:
         x = piece.m.leveled(bus, levels[bus])

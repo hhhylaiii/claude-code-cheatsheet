@@ -75,13 +75,13 @@ def morph(x, cuts, lfo):
 
 
 @lru_cache(None)
-def club(base=56, dec=9.5, punch=0.55, click=0.5):
-    """A layered club kick: body, chest punch and beater click."""
-    t = tt(0.27)
-    x = np.sin(2 * np.pi * np.cumsum(base + 210 * np.exp(-t * 40)) / SR) * np.exp(-t * dec)
-    x += punch * np.sin(2 * np.pi * np.cumsum(108 + 160 * np.exp(-t * 70)) / SR) * np.exp(-t * 26)
-    x = np.tanh(2.3 * x) + click * flt(noise(0.27), "band", [1800, 6500]) * np.exp(-t * 170)
-    return fade(x / np.abs(x).max(), 0.0004, 0.04)
+def car(root):
+    """A car-audio kick: it falls onto the root, holds flat and stops clean before the bass returns."""
+    t = tt(0.19)
+    x = np.tanh(1.5 * np.sin(2 * np.pi * np.cumsum(root + 110 * np.exp(-t * 33) + 200 * np.exp(-t * 300)) / SR))
+    x *= np.where(t < 0.135, 1 - 1.1 * t, 0.85 * np.exp(-(t - 0.135) * 60))
+    x += 0.3 * flt(noise(0.19), "band", [2000, 7000]) * np.exp(-t * 260)
+    return fade(x / np.abs(x).max(), 0.0004, 0.01)
 
 
 @lru_cache(None)

@@ -6,8 +6,8 @@ from scipy.signal import fftconvolve, lfilter, resample_poly
 from synth import SR, comp, db, fade, flt, limit, noise, tt
 
 LEAD, RING, JOIN = 0.005, 3.0, 1764
-PEAK_BUSES = ("kick", "snr", "roll", "hat", "fx", "hey", "hit", "sub")
-UNDUCKED = ("kick", "snr", "roll", "vox", "low", "fx", "hey", "hit", "sub")
+PEAK_BUSES = ("kick", "snr", "roll", "hat", "fx", "hey", "hit")
+UNDUCKED = ("kick", "snr", "roll", "vox", "low", "fx", "hey", "hit")
 DRUM_BUSES = ("kick", "snr", "hat", "roll", "hey")
 DRUM_SPEED = 150 / 140
 
@@ -104,7 +104,7 @@ class Mix:
     def put(self, bus, x):
         self.b[bus] = self.b.get(bus, 0) + x
 
-    def duck(self, depth=0.88, release=0.18):
+    def duck(self, depth=0.96, release=0.2):
         env = np.ones(self.s.N)
         for i, g in self.k:
             t = tt(release)[: self.s.N - i]

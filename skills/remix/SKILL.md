@@ -84,7 +84,9 @@ remix render plan-jersey.json --tag Jersey-Club
 | FAIL | 先試 |
 | --- | --- |
 | `jump from the gap`、`louder than the roll`、`midrange jump` | 副歌起點差一小節；或前一段本來就很滿，把前一段改成 `build` 或換成較安靜的小節 |
-| `sub above the groove` | `levels.sub` +2；還是不夠就換 `hits` |
+| `bass gone before it`、`no hiss before it` | 進副歌前一段太滿：換成 `build` 或較安靜的小節；還有嘶聲就 `levels.roll` −2 |
+| `groove holds after it` | 副歌第一小節和後面差太多：先看起點有沒有差一小節，再試 `levels.hit` ±1 |
+| `not boxy` | 悶：`levels.bed`、`levels.lead` −2，或 `levels.bass` +1 |
 | `voice above backing` | `levels.vox` 加減 1–2 |
 | `original drums against grid` | 拍號或第一拍抓錯，回到第 2 步 |
 
@@ -109,7 +111,7 @@ remix who plan.json 6 13 --bright
 | 片、鈸、嚓嚓聲 | `levels.hat` ±3 |
 | 拔聲、滾奏 | `levels.roll`；進場時間在 `arrange.py` 的 `late_roll` |
 | 進副歌更炸 | `levels.hit` +1.5；或讓前一段更空 |
-| 炸得不夠爽 | 先看 `sub above the groove`，再試 `landing` 換 `space` 或 `run`、`levels.hit` +1 |
+| 炸得不夠爽 | 先看副歌後面的鼓夠不夠重（`groove holds after it`、`not boxy`），不要先加大爆炸聲；再試 `levels.hit` +1 |
 | 炸那下的聲音換一個 | `hits` 換種類；要新的就加真實樂器錄音，不要用合成音效 |
 | 快一點 | `rate256` +6 到 +13（約 +4 到 +8 BPM），人聲音高不變；上限約 311 |
 | 從 1:02 開始 | 查表格那一秒是第幾小節，改第一段的 `bars` |
