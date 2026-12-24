@@ -293,7 +293,7 @@ class Arrangement:
         m, s = self.m, self.s
         for n, x in enumerate(s.sections):
             a = x["start"]
-            if x["type"] in GROOVES and a not in drops:
+            if x["type"] in GROOVES and a not in drops and x["count"] > 1:
                 m.add("fx", crash(), a, 0, 0.7)
             if x["type"] in LOUD:
                 for i in range(4, x["count"], 4):
