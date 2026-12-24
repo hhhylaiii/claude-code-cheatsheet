@@ -4,7 +4,8 @@ import numpy as np
 from landings import HITS, drum, glue, room, stack
 from mixer import DRUM_SPEED, Mix, voice
 from patterns import DRILL, JERSEY
-from sampler import PRE, swell
+from polish import clear, spread
+from sampler import PRE, TICK, swell, tick
 from synth import (
     SR,
     boom,
@@ -24,13 +25,14 @@ from synth import (
     snare,
     sub808,
     supersaw,
+    wide,
 )
 
 LOUD = ("drop", "last")
 GROOVES = ("verse", "post", "out", *LOUD)
-LEVELS = dict(hit=4.5, vox=-14.9, low=-21, kick=-0.35, snr=-7, roll=-2.5, hat=-6, hey=-11, fx=-11, bass=-16.5, lead=-25, gtr=-21, bed=-22.8)
+LEVELS = dict(hit=4.5, vox=-14.9, low=-22, kick=-0.35, snr=-7, roll=-2.5, hat=-7.5, perc=-26, hey=-11, fx=-11, bass=-16.5, lead=-25, gtr=-21, bed=-22.8)
 WET = dict(vox=0.12, snr=0.10, hey=0.18, lead=0.15, gtr=0.12, fx=0.2, hit=0.12)
-RIDE = dict(drop=1.0, last=1.0, quiet=0.9, build=0.9, intro=1.0, calm=1.0)
+RIDE = dict(drop=1.0, last=1.0, quiet=0.82, build=0.82, intro=1.0, calm=1.0)
 VOICE_LEAD = 2.8
 STYLE_LEVELS = dict(drill=dict(roll=-3.5), jersey={})
 
@@ -69,10 +71,10 @@ class Arrangement:
         calm = inst * (1 - 0.8 * busy) + harm * 0.8 * busy
         m.put("gtr", flt(calm, "high", 170, 2, True) * (1 - loud))
         m.put("bed", flt(0.6 * harm + 0.55 * inst, "high", 240, 4, True) * loud)
-        self.vox = voice(vox)
-        m.put("vox", self.vox * (1 + 0.16 * loud))
+        self.vox = clear(voice(vox), loud if loud.any() else np.ones((s.N, 1)))
+        m.put("vox", spread(self.vox) * (1 + 0.16 * loud))
         gain = sum((s.span((x["start"], x["start"] + x["count"])) * x.get("low", {"last": 1.0, "drop": 0.75}.get(x["type"], 0)) for x in s.sections), np.zeros((s.N, 1)))
-        m.put("low", voice(low, 75) * gain)
+        m.put("low", flt(voice(low, 75), "low", 3500) * gain)
         self.loud = loud
 
     def echoes(self):
@@ -110,10 +112,10 @@ class Arrangement:
         busy = [(a, a + n) for a, n, _ in rolls]
         for k in p["hats"]:
             if not any(a <= k < z for a, z in busy):
-                m.add("hat", hat(60, 0.08), b, k, 0.42 if quiet else 0.75 if k in p["accents"] else 0.55, 0.2)
+                m.add("hat", wide(60, 0.08), b, k, 0.42 if quiet else 0.75 if k in p["accents"] else 0.55, 0.2)
         for a, n, c in rolls:
             for j in range(c):
-                m.add("hat", hat(100, 0.05), b, a + n * j / c, 0.35 + 0.35 * j / c, 0.35 - 0.7 * j / c)
+                m.add("hat", wide(100, 0.05), b, a + n * j / c, 0.35 + 0.35 * j / c, 0.35 - 0.7 * j / c)
 
     def drill(self, sec, i, b):
         """One half-time bar: few kicks, one heavy snare and a sliding 808."""
@@ -142,6 +144,18 @@ class Arrangement:
         elif kind == "last":
             m.add("hey", crew((b + 1) % 3), b, M / 2, 0.6)
 
+    def percussion(self, sec, i, b):
+        """A real shaker keeps moving, and a tambourine joins after eight bars so a chorus grows."""
+        m, kind = self.m, sec["type"]
+        big, late = kind in LOUD, i >= 8
+        early, size = TICK / self.s.S, (1.8 if late else 1.5 if kind == "last" else 1.2)
+        if self.style == "jersey" or (big and late):
+            for k, g in enumerate(JERSEY[self.M]["shake"]):
+                m.add("perc", tick(f"{'up' if k % 2 else 'down'}{b % 2}", 0.12, 3000), b, k - early, g * size, 0.35 if k % 2 else -0.35)
+        if big and (late or kind == "last"):
+            for k in JERSEY[self.M]["open"] if self.style == "jersey" else (self.M / 2,):
+                m.add("perc", tick(f"tamb{b % 2}", 0.3, 2500), b, k - early, 1.0 if late else 0.5, 0.2)
+
     def jersey(self, sec, i, b):
         """One bouncing bar: five kicks, two claps and off-beat open hats."""
         p, m, kind, q = JERSEY[self.M], self.m, sec["type"], i % 4
@@ -149,18 +163,17 @@ class Arrangement:
         for k in p["thin"][q % 2] if kind in ("post", "out") else p["kicks"][q if big else 0]:
             m.add("kick", self.kick, b, k)
         for k in p["claps"]:
-            m.add("snr", clap(0.35, 18), b, k, 0.85)
+            m.add("snr", clap(0.35, 18), b, k, 0.7)
+            m.add("snr", tick(f"clap{b % 3}", 0.25, 500), b, k - TICK / self.s.S, 0.5)
         for k in p["open"]:
-            m.add("hat", hat(17, 0.2), b, k, 0.8, 0.15)
-        for k in range(self.M):
-            m.add("hat", hat(120, 0.04), b, k, 0.24 if k % (self.M // 4) == 0 else 0.36, -0.3)
+            m.add("hat", wide(17, 0.2), b, k, 0.95 if big and i >= 8 else 0.6 if big else 0.8)
         for k, d in p["bass"]:
             r = self.s.roots(b)[k >= self.M / 2]
             m.add("bass", sub808([(0, r), (1, r)], d * self.s.S, 2.6, 2.2, 0.35), b, k)
         for k in p["stabs"] if big else p["open"]:
             r = self.s.roots(b)[k >= self.M / 2] + 24
             x = sum(supersaw(r + n, 0.75 * self.s.S) * w for n, w in ((0, 1), (7, 0.8), (12, 0.6)))
-            m.add("lead", fade(morph(x, (900, 6000 if big else 3500), np.linspace(1, 0.2, len(x))), 0.002, 0.03), b, k, 1.0 if big else 0.5)
+            m.add("lead", fade(morph(x, (900, 6000 if big else 3500), np.linspace(1, 0.2, len(x))), 0.002, 0.03), b, k, 1.4 if big and i >= 8 else 1.0 if big else 0.5)
         if big and q in (1, 3):
             m.add("hey", crew(b % 3), b, self.M / 2, 0.8)
 
@@ -216,12 +229,12 @@ class Arrangement:
         for k, x in m.b.items():
             if k in ("vox", "low", "bed"):
                 continue
-            if k in ("roll", "gtr", "bass", "hat", "snr", "fx"):
+            if k in ("roll", "gtr", "bass", "hat", "perc", "snr", "fx"):
                 for bar, cut, gain in ((b - 2, 130, 0.95), (b - 1, 260, 0.8)):
                     part = s.span((bar, bar + 1))
                     thin = flt(x, "high", cut, 2, True)
                     if k == "roll":
-                        thin = 0.35 * thin + 0.65 * flt(thin, "low", 3000, 2, True)
+                        thin = 0.25 * thin + 0.75 * flt(thin, "low", 3000, 2, True)
                     x = x * (1 - part) + gain * (0.8 * thin.mean(1, keepdims=True) + 0.2 * thin) * part
             m.b[k] = x * hole[:, None]
         m.k = [(p, g) for p, g in m.k if not i - w <= p < j - 50]
@@ -265,7 +278,7 @@ class Arrangement:
                 on = np.ones(s.N)
                 on[a:z] = 0
                 on = flt(on, "low", 60, zero=True)[:, None]
-                for k in ("kick", "bass", "hat", "lead", "snr"):
+                for k in ("kick", "bass", "hat", "perc", "lead", "snr"):
                     if k in m.b:
                         m.b[k] = m.b[k] * (on if k in ("kick", "bass", "lead") else 0.35 + 0.65 * on)
                 for k in ("bed", "gtr"):
@@ -296,6 +309,7 @@ class Arrangement:
             kind = sec["type"]
             if kind in GROOVES:
                 getattr(self, self.style)(sec, i, b)
+                self.percussion(sec, i, b)
             elif kind == "half":
                 self.half(i, b)
             elif kind in ("quiet", "build"):
@@ -308,6 +322,8 @@ class Arrangement:
             self.landing(b, hits[i % len(hits)])
         self.breaths(drops)
         self.accents(drops)
+        if "snr" in self.m.b:
+            self.m.b["snr"] = spread(self.m.b["snr"], 0.45, 3000)
         return self
 
     def render(self, path):

@@ -13,6 +13,7 @@ from synth import SR, fade, flt
 HOME = "https://raw.githubusercontent.com/sgossner/"
 STRUCK = "VCSL/master/Idiophones/Struck Idiophones/"
 DRUMS = "VCSL/master/Membranophones/Struck Membranophones/"
+CLAPS, SHAKER = STRUCK + "Claps/Clap_rr", STRUCK + "Shaker, Small/Mid_ShakerHighFaster_"
 OLD = "VSCO-2-CE/master/VSCO 1 Percussion/drums/"
 STRINGS, BRASS = "VSCO-2-CE/master/Strings/", "VSCO-2-CE/master/Brass/"
 NAMES = "C C# D D# E F F# G G# A A# B".split()
@@ -26,9 +27,18 @@ ONE_SHOTS = dict(
     gong=STRUCK + "Gong 1/gong_fff.wav",
     clash=STRUCK + "Clash Cymbals 2/cymbal_crash2_fff1.wav",
     swell=STRUCK + "Suspended Cymbal 2/susCymb2_cresc_2.5s2.wav",
+    clap0=CLAPS + "1.wav",
+    clap1=CLAPS + "3.wav",
+    clap2=CLAPS + "4.wav",
+    down0=SHAKER + "Down_rr1.wav",
+    down1=SHAKER + "Down_rr2.wav",
+    up0=SHAKER + "Up_rr1.wav",
+    up1=SHAKER + "Up_rr2.wav",
+    tamb0=STRUCK + "Tambourine 1/Tamb1_Hit_v2_rr1_Mid.wav",
+    tamb1=STRUCK + "Tambourine 2/Tamb2_Hit_v2_rr2_Mid.wav",
     timpani_low=DRUMS + "Timpani 1/Hit/Timpani1_Hit_v4_rr1_Sum.wav",
 )
-PRE = 0.06
+PRE, TICK = 0.06, 0.02
 PITCHED = dict(
     piano=("VCSL/master/Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_{}_vl4_rr1.wav", "C1 D1 E1 F#1 G#1 A#1 C2 D2 E2 F#2 G#2 A#2 C3 D3 E3 F#3 G#3 A#3"),
     cello=(STRINGS + "Cello Section/spic/spic_{}_v2_RR1.wav", "C1 E1 G1 B1 D2 F2 A2 C3 E3 G3"),
@@ -92,6 +102,17 @@ def note(instrument, pitch, seconds=2.0):
 def shot(name, seconds=2.0, semitones=0.0):
     """One drum or gong hit; drums with a known pitch are tuned by the caller."""
     return placed(shifted(decode(ONE_SHOTS[name]), semitones), seconds)
+
+
+@lru_cache(None)
+def tick(name, seconds, highpass):
+    """A small percussion hit whose loudest moment sits TICK seconds in."""
+    x = flt(decode(ONE_SHOTS[name]), "high", highpass, 4)
+    env = np.sqrt(np.convolve((x**2).mean(1), np.ones(132) / 132, "same"))
+    lead = int(TICK * SR)
+    top = int(np.argmax(env)) + lead
+    x = fade(np.pad(x, ((lead, 0), (0, 0)))[top - lead : top + int(seconds * SR)], 0.004, 0.4 * seconds)
+    return x / np.abs(x).max()
 
 
 def swell(seconds):

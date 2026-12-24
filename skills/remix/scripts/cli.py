@@ -142,7 +142,7 @@ def cmd_render(args):
     master(raw, target, plan, f"{version} {args.tag or ''}".strip())
     (notes / f"plan-{version}.json").write_text(Path(args.plan).read_text())
     raw.unlink()
-    good = check.report(target, song, piece.drops(), lead, TARGET)
+    good = check.report(target, song, piece.drops(), lead, TARGET, piece.m.backing)
     print(f"vocal fader {vox} dB, length {check.clock(song.seconds(song.NB))}\n{'ALL PASS' if good else 'SOME CHECKS FAILED'}\nFILE {target}")
     return 0 if good else 4
 
@@ -158,7 +158,7 @@ def cmd_who(args):
     stems.stretch(Path(plan["work"]), plan["rate256"])
     piece = Arrangement(Song(plan, Path(plan["work"]))).build()
     levels, times = {**LEVELS, **plan["levels"]}, np.arange(args.start, args.end, 0.5)
-    names = dict(vox="voice", low="low voice", kick="kick", snr="snare/clap", roll="build drums", hat="cymbals", hey="shouts", fx="riser/crash", bass="808 bass", lead="pads", gtr="song (quiet parts)", bed="song (loud parts)", hit="landing hit")
+    names = dict(vox="voice", low="low voice", kick="kick", snr="snare/clap", roll="build drums", hat="cymbals", perc="shaker/tambourine", hey="shouts", fx="riser/crash", bass="808 bass", lead="pads", gtr="song (quiet parts)", bed="song (loud parts)", hit="landing hit")
     print("seconds".ljust(20) + "".join(f"{t:6.1f}" for t in times))
     for bus in piece.m.b:
         x = piece.m.leveled(bus, levels[bus])

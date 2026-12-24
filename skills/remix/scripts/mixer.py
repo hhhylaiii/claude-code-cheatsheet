@@ -3,6 +3,7 @@ import numpy as np
 from scipy.io import wavfile
 from scipy.signal import fftconvolve, lfilter, resample_poly
 
+from polish import fill, pocket
 from synth import SR, comp, db, fade, flt, limit, noise, tt
 
 LEAD, RING, JOIN = 0.005, 3.0, 1764
@@ -82,7 +83,7 @@ def squeeze(x):
 
 
 class Mix:
-    """Buses with levels set by loudness, ducking and a reverb send."""
+    """Buses with levels set by loudness, ducking and a reverb send; `backing` is the last mix without the voice."""
 
     def __init__(self, song):
         self.s, self.b, self.k = song, {}, []
@@ -134,7 +135,14 @@ class Mix:
             if name not in UNDUCKED:
                 x = x * (env if name == "bass" else 1 - 0.75 * (1 - env))[:, None]
             stems[name] = x
+        low = pocket(stems["vox"])
+        movable = [k for k in ("bed", "lead") if k in stems]
+        for name in {*movable, "gtr"} & {*stems}:
+            stems[name] = stems[name] - low * flt(stems[name], "band", [400, 5000], 2, True)
+        stems |= fill(stems, movable, [k for k in stems if k not in ("vox", "low", "hit", "roll", *movable)], loud)
+        for name, x in stems.items():
             send += x * wet.get(name, 0)
+        self.backing = sum(x for k, x in stems.items() if k not in ("vox", "low"))
         y = sum(stems.values()) + fftconvolve(send, ir, axes=0)[:n]
         tap, e = int(self.s.BAR / 4 * SR), flt(stems["vox"], "band", [500, 4500])
         y += sum(np.roll(e[:, ::-1] if j % 2 else e, tap * (j + 1), 0) * 0.07 * 0.5**j for j in range(3))
@@ -144,4 +152,4 @@ class Mix:
         y = fade(y[: self.s.at(self.s.NB) + int(1.9 * SR)], 0.001, 0.8)
         wavfile.write(path, SR, (0.9 * y / np.abs(y).max()).astype(np.float32))
         power = lambda x: 10 * np.log10((flt(x, "band", [400, 4000]) ** 2 * loud).sum() + 1e-12)
-        return float(power(stems["vox"]) - power(sum(x for k, x in stems.items() if k not in ("vox", "low"))))
+        return float(power(stems["vox"]) - power(self.backing))

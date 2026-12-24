@@ -110,6 +110,13 @@ def hat(dec=75.0, d=0.07, lo=7500, seed=0):
 
 
 @lru_cache(None)
+def wide(dec, d):
+    """An open hat with a slightly different take in each ear."""
+    x = np.stack([hat(dec, d) + 0.8 * hat(dec, d, seed=s) for s in (1, 2)], 1)
+    return x / np.abs(x).max()
+
+
+@lru_cache(None)
 def crash(d=2.2, dec=2.4):
     t = tt(d)
     x = np.stack([flt(noise(d), "high", 3800, 2) for _ in "LR"], 1) * (np.exp(-t * dec) + 0.6 * np.exp(-t * 14))[:, None]

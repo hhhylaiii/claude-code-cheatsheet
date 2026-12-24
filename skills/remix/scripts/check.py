@@ -5,9 +5,10 @@ import numpy as np
 
 from analysis import attacks, level, mode
 from mixer import LEAD
+from polish import EDGES, MIX, goal, powers
 from synth import SR, flt
 
-LIMITS = dict(grid=6.0, loudness=0.6, roll=2.0, jump=3.0, mid=-0.5, empty=-12.0, hold=(-1.5, 2.0), boxy=-4.5, bright=1.5)
+LIMITS = dict(grid=6.0, loudness=0.6, roll=2.0, jump=3.0, mid=-0.5, empty=-12.0, hold=(-1.5, 2.0), boxy=-4.5, bright=1.5, width=(-9.0, -2.0), tone=4.0, grows=1.0)
 
 
 def clock(t):
@@ -48,9 +49,30 @@ def landing(x, song, b):
     ]
 
 
-def report(path, song, drops, lead, target):
+def finish(x, backing, song, drops):
+    """Width, tone and growth of the choruses, against the same reference drops."""
+    counts = {sec["start"]: sec["count"] for sec in song.sections}
+    where = np.zeros((len(x), 1))
+    for b in drops:
+        where[song.at(b + 1) : song.at(b + min(8, counts[b]))] = 1
+    side, middle = (flt(y, "band", [4000, 14000]) * where[:, 0] for y in ((x[:, 0] - x[:, 1]) / 2, x.mean(1)))
+    width, p = 10 * np.log10((side**2).sum() / ((middle**2).sum() + 1e-12) + 1e-12), powers(x, where)
+    off = 10 * np.log10(p / goal(p, MIX))
+    worst = int(np.argmax(np.abs(off)))
+    low, high = LIMITS["width"]
+    results = [("highs are wide", f"{width:.1f} dB", low <= width <= high), ("tone against the references", f"{off[worst]:+.1f} dB around {EDGES[worst]}-{EDGES[worst + 1]} Hz", abs(off[worst]) <= LIMITS["tone"])]
+    highs = flt(backing.mean(1), "band", [7000, 14000])
+    for b in drops:
+        if counts[b] >= 10:
+            more = level(highs[song.at(b + 8) : song.at(b + counts[b])]) - level(highs[song.at(b) : song.at(b + 8)])
+            results.append((f"drop at {clock(song.seconds(b))}: backing grows after eight bars", f"{more:.1f} dB", more >= LIMITS["grows"]))
+    return results
+
+
+def report(path, song, drops, lead, target, backing):
     """Print section times and a pass or fail line for every measured property."""
-    x = decode(path).mean(1)
+    stereo = decode(path)
+    x = stereo.mean(1)
     for sec in song.sections:
         print(f"{clock(song.seconds(sec['start'])):>7s}  {sec['type']:6s} {sec['count']:3d} bars  source {sec['bars'][0]}-{sec['bars'][1]}  {level(x[song.at(sec['start']) : song.at(sec['start'] + sec['count'])]):6.1f} dB")
     total, peak = loudness(path)
@@ -61,6 +83,7 @@ def report(path, song, drops, lead, target):
     for b in drops:
         name = f"drop at {clock(song.seconds(b))}: "
         results += [(name + what, f"{value:.1f} dB", good) for what, value, good in landing(x, song, b)]
+    results += finish(stereo, backing, song, drops) if drops else []
     for name, value, good in results:
         print(f"{'PASS' if good else 'FAIL'}  {name}: {value}")
     return all(good for *_, good in results)

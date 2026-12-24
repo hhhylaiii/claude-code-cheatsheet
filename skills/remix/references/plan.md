@@ -11,7 +11,7 @@
 | `sections` | 依播放順序排的段落，`bars` 是**原曲**的小節編號，含頭尾，可以跳、可以重複 |
 | `hits` | 每次進副歌炸那一下的聲音，依序使用，不夠就循環 |
 | `minor` | 小和弦的小節編號，`prepare` 會填；炸那一下的和弦大小調照它 |
-| `levels` | 覆寫音量（dB），鍵：`hit vox low kick snr roll hat hey fx bass lead gtr bed` |
+| `levels` | 覆寫音量（dB），鍵：`hit vox low kick snr roll hat perc hey fx bass lead gtr bed`（`perc` 是搖鈴和鈴鼓） |
 | `roots` | 每小節前半、後半的根音，808 照它走。表格上的和弦明顯不對時改這裡 |
 
 ## 段落種類
@@ -50,6 +50,9 @@
 使用者退過：合成銅管的變奏、汽笛、合唱、合成或罐頭爆炸聲、槍聲、虎吼（說過「聽起來很廉價」）。
 
 鼓一直在打的地方，每 8 小節會把大鼓和低音抽掉 1–4 拍再放回來（沒人唱的地方只抽 1 拍），不必在 plan 裡寫。
+
+副歌第 9 小節起自動多一層真實的搖鈴和鈴鼓，所以 `drop`、`last` 建議排 12 小節以上，只排 8 小節就聽不到這個變化。
+Jersey Club 整首都有搖鈴；Drill 只在副歌後半出現。
 
 ## 範例：三拍，《Beautiful Things》，`rate256` 311
 
