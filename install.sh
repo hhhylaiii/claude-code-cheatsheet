@@ -8,6 +8,7 @@ Usage: ./install.sh [--link] [--dry-run] [--with-ccstatusline]
 Installs the personal Claude Code setup from this repo into ~/.claude:
   output-styles/owen-brief.md        -> ~/.claude/output-styles/
   review-harness/skills/clean-review -> ~/.claude/skills/clean-review
+  skills/remix                       -> ~/.claude/skills/remix
   review-harness/agents/*.md         -> ~/.claude/agents/
   habits/templates/*.md              -> ~/.claude/templates/
 
@@ -88,6 +89,7 @@ place() {
 
 place "$REPO_DIR/output-styles/owen-brief.md" "$CLAUDE_DIR/output-styles/owen-brief.md"
 place "$REPO_DIR/review-harness/skills/clean-review" "$CLAUDE_DIR/skills/clean-review"
+place "$REPO_DIR/skills/remix" "$CLAUDE_DIR/skills/remix"
 for agent in "$REPO_DIR"/review-harness/agents/*.md; do
   place "$agent" "$CLAUDE_DIR/agents/$(basename "$agent")"
 done

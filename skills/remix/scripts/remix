@@ -1,0 +1,3 @@
+#!/bin/zsh
+here=${0:A:h}
+exec uv run -q --no-project --python 3.12 --with numpy --with scipy --with librosa python -B -W ignore "$here/cli.py" "$@"

@@ -1,0 +1,285 @@
+"""Turn a plan into a full arrangement in the drill or Jersey Club style."""
+import numpy as np
+
+from mixer import Mix, voice
+from patterns import DRILL, JERSEY
+from synth import (
+    anvil,
+    boom,
+    braam,
+    clap,
+    club,
+    crash,
+    crew,
+    db,
+    deep,
+    fade,
+    flt,
+    hat,
+    heavy,
+    morph,
+    noise,
+    riser,
+    snare,
+    sub808,
+    supersaw,
+    tt,
+)
+
+LOUD = ("drop", "last")
+GROOVES = ("verse", "post", "out", *LOUD)
+LEVELS = dict(hit=5.5, vox=-14.9, low=-21, kick=-0.35, snr=-7, roll=-2.5, hat=-6, hey=-11, fx=-11, bass=-16.5, lead=-25, gtr=-21, bed=-22.8)
+WET = dict(vox=0.12, snr=0.10, hey=0.18, lead=0.15, gtr=0.12, fx=0.2, hit=0.12)
+RIDE = dict(drop=1.1, last=1.1, quiet=0.9, build=0.9, intro=1.0, calm=1.0)
+VOICE_LEAD = 2.8
+
+
+class Arrangement:
+    def __init__(self, song):
+        self.s, self.m, self.M = song, Mix(song), song.M
+        self.style = song.plan.get("style", "drill")
+        self.p = DRILL[self.M]
+        self.gap = self.M // 4
+
+    def bars(self):
+        for sec in self.s.sections:
+            for i in range(sec["count"]):
+                yield sec, i, sec["start"] + i
+
+    def ranges(self, *kinds):
+        return [(x["start"], x["start"] + x["count"]) for x in self.s.sections if x["type"] in kinds]
+
+    def drops(self):
+        """Loud sections that a build leads into."""
+        pairs = zip(self.s.sections, self.s.sections[1:])
+        return [b["start"] for a, b in pairs if b["type"] in LOUD and a["type"] not in LOUD and a["count"] >= 2]
+
+    def stems(self):
+        s, m = self.s, self.m
+        inst, harm, vox, low = (s.stem(n) for n in ("inst", "harm", "vox", "low"))
+        loud = s.span(*self.ranges(*LOUD)) if self.ranges(*LOUD) else np.zeros((s.N, 1))
+        busy = np.zeros((s.N, 1))
+        for x in s.sections:
+            a, b = s.at(x["start"]), s.at(x["start"] + x["count"])
+            share = np.sqrt(((inst - harm)[a:b] ** 2).mean() / ((inst[a:b] ** 2).mean() + 1e-12))
+            busy += s.span((x["start"], x["start"] + x["count"])) * float(np.clip((share - 0.35) / 0.25, 0, 1))
+        calm = inst * (1 - 0.8 * busy) + harm * 0.8 * busy
+        m.put("gtr", flt(calm, "high", 170, 2, True) * (1 - loud))
+        m.put("bed", flt(0.6 * harm + 0.55 * inst, "high", 240, 4, True) * loud)
+        self.vox = voice(vox)
+        m.put("vox", self.vox * (1 + 0.16 * loud))
+        gain = sum((s.span((x["start"], x["start"] + x["count"])) * x.get("low", {"last": 1.0, "drop": 0.75}.get(x["type"], 0)) for x in s.sections), np.zeros((s.N, 1)))
+        m.put("low", voice(low, 75) * gain)
+        self.loud = loud
+
+    def echoes(self):
+        """Answer the singer with the end of the same line, as heard through a phone."""
+        s, M = self.s, self.M
+        tone = lambda x: flt(np.tanh(1.5 * flt(x, "band", [320, 4200])), "high", 300)
+        power = np.array([np.sqrt((self.vox[s.at(0, k) : s.at(0, k + 1)] ** 2).mean()) for k in range(s.NB * M)])
+        on, done = power > db(-26), -99
+        for sec in s.sections:
+            if sec["type"] not in ("verse", "post", "out", "half"):
+                continue
+            k, stop = sec["start"] * M, (sec["start"] + sec["count"]) * M
+            while k < stop:
+                rest = next((j for j in range(k, stop) if on[j]), stop) - k
+                sung = k - next((j for j in range(k - 1, -1, -1) if not on[j]), -1) - 1
+                if rest >= 0.55 * M and sung >= 0.3 * M and k - done >= 3 * M:
+                    length = int(min(sung, 0.55 * M, rest - 1))
+                    piece = self.vox[s.at(0, k - length) : s.at(0, k + 0.5)].copy()
+                    self.m.add("vox", tone(fade(piece, 0.015, 0.06)), 0, k + 1, 0.62)
+                    done = k
+                k += max(1, rest)
+
+    def slide(self, bar, start, end, drive=4.6, grit=0.6, g=1.0):
+        """One 808 note that glides towards the next bar when it closes this one."""
+        r = self.s.roots(bar)[start >= self.M / 2]
+        to = r
+        if end == self.M:
+            odd = r + 12 if r < 40 else r - 12
+            to = odd if bar % 2 else self.s.roots(min(bar + 1, self.s.NB - 1))[0]
+        self.m.add("bass", sub808([(0, r), (0.55, r), (0.85, to), (1, to)], (end - start) * self.s.S * 0.98, drive, 0.9, grit), bar, start, g)
+
+    def hats(self, b, q, quiet=False):
+        p, m = self.p, self.m
+        rolls = () if quiet else p["rolls"][q]
+        busy = [(a, a + n) for a, n, _ in rolls]
+        for k in p["hats"]:
+            if not any(a <= k < z for a, z in busy):
+                m.add("hat", hat(60, 0.08), b, k, 0.42 if quiet else 0.75 if k in p["accents"] else 0.55, 0.2)
+        for a, n, c in rolls:
+            for j in range(c):
+                m.add("hat", hat(100, 0.05), b, a + n * j / c, 0.35 + 0.35 * j / c, 0.35 - 0.7 * j / c)
+
+    def drill(self, sec, i, b, landing):
+        """One half-time bar: few kicks, one heavy snare and a sliding 808."""
+        p, m, M, kind, q = self.p, self.m, self.M, sec["type"], i % 4
+        big = kind in LOUD
+        kicks = p["thin"][q % 2] if kind in ("post", "out") else p["kicks"][q]
+        for k in kicks:
+            m.add("kick", deep(), b, k, 1.0 if k == 0 else 0.88)
+        m.add("snr", heavy(), b, M / 2)
+        if q == 3:
+            for j, k in enumerate(p["fills"]):
+                m.add("snr", heavy(), b, k, 0.45 + 0.15 * j)
+        elif q == 1 and kind != "out":
+            m.add("snr", clap(0.3, 20), b, p["ghost"], 0.3)
+        self.hats(b, q)
+        if big and q in p["open"]:
+            m.add("hat", hat(14, 0.24), b, p["open"][q], 0.6, -0.2)
+        for k, z in zip(kicks, [*kicks[1:], M]):
+            if not (landing and k < 0.6 * M):
+                self.slide(b, k, z, g=1.0 if k == 0 else 0.9)
+        if big:
+            for h, r in enumerate(self.s.roots(b)):
+                x = sum(supersaw(r + n, 0.475 * M * self.s.S, 0.12) * w for n, w in ((0, 1), (7, 0.8), (12, 0.5)))
+                m.add("lead", fade(morph(x, (350, 1700), np.linspace(1, 0.15, len(x))), 0.004, 0.08), b, h * M / 2)
+        if q in (1, 3) and (big or (kind == "verse" and i >= 4 and q == 3)):
+            m.add("hey", crew(b % 3), b, M / 2, 0.9)
+        elif kind == "last":
+            m.add("hey", crew((b + 1) % 3), b, M / 2, 0.6)
+
+    def jersey(self, sec, i, b, landing):
+        """One bouncing bar: five kicks, two claps and off-beat open hats."""
+        p, m, kind, q = JERSEY[self.M], self.m, sec["type"], i % 4
+        big = kind in LOUD
+        for k in p["thin"][q % 2] if kind in ("post", "out") else p["kicks"][q if big else 0]:
+            m.add("kick", club(), b, k)
+        for k in p["claps"]:
+            m.add("snr", clap(0.35, 18), b, k, 0.85)
+        for k in p["open"]:
+            m.add("hat", hat(17, 0.2), b, k, 0.8, 0.15)
+        for k in range(self.M):
+            m.add("hat", hat(120, 0.04), b, k, 0.24 if k % (self.M // 4) == 0 else 0.36, -0.3)
+        for k, d in p["bass"]:
+            if not (landing and k < 0.6 * self.M):
+                r = self.s.roots(b)[k >= self.M / 2]
+                m.add("bass", sub808([(0, r), (1, r)], d * self.s.S, 2.6, 2.2, 0.35), b, k)
+        for k in p["stabs"] if big else p["open"]:
+            r = self.s.roots(b)[k >= self.M / 2] + 24
+            x = sum(supersaw(r + n, 0.75 * self.s.S) * w for n, w in ((0, 1), (7, 0.8), (12, 0.6)))
+            m.add("lead", fade(morph(x, (900, 6000 if big else 3500), np.linspace(1, 0.2, len(x))), 0.002, 0.03), b, k, 1.0 if big else 0.5)
+        if big and q in (1, 3):
+            m.add("hey", crew(b % 3), b, self.M / 2, 0.8)
+
+    def quiet(self, sec, i, b, rolling):
+        """Sparse, steady bars that keep the energy back before a drop."""
+        p, m, M = self.p, self.m, self.M
+        self.hats(b, 0, quiet=True)
+        if rolling < 1:
+            for k in p["quiet"]:
+                m.add("roll", deep(), b, k, 0.6)
+        if rolling < 0.5 and (i or sec["type"] == "build"):
+            m.add("snr", heavy(), b, M / 2, 0.5)
+        for h, r in enumerate(self.s.roots(b)):
+            m.add("bass", sub808([(0, r), (1, r)], 0.48 * M * self.s.S, 2.2, 0.7, 0.3), b, h * M / 2, 0.5)
+
+    def half(self, i, b):
+        """A broken-down bar with long 808 notes and one shout."""
+        p, m, M = self.p, self.m, self.M
+        for k in p["half"][i % 2]:
+            m.add("kick", deep(), b, k)
+        m.add("snr", heavy(), b, M / 2)
+        m.add("hey", crew(b % 3), b, M / 2)
+        for k in range(M):
+            m.add("hat", hat(75), b, k, 0.6 if k % 2 == 0 else 0.3, 0.2)
+        for (k, d), r in zip(p["half_bass"], self.s.roots(b)):
+            m.add("bass", sub808([(0, r), (0.7, r), (1, r + 5 * (k > 0))], d * self.s.S, 4.0, 0.6, 0.5), b, k, 1.1)
+
+    def late_roll(self, b):
+        """A short, dense snare roll that starts only a bar and a half before the drop."""
+        m, M = self.m, self.M
+        start, n, k, i = (b - 1.5) * M, 1.5 * M - self.gap, 0.0, 0
+        steps = (1.5, 1, 0.5, 1 / 3) if M == 12 else (2, 1, 0.5, 0.5)
+        while k < n - 2:
+            p = k / n
+            step = steps[0] if p < 0.2 else steps[1] if p < 0.47 else steps[2] if p < 0.7 else steps[3]
+            g = (0.3 + 0.55 * p**1.2) * (1 if i % 2 == 0 else 0.75)
+            m.add("roll", snare(170 + 70 * p, 16, 0.75), 0, start + k, g)
+            if step >= 0.5:
+                m.add("roll", clap(), 0, start + k, 0.45 * g)
+            k, i = k + step, i + 1
+        for j, f in enumerate((210, 165, 130, 98)):
+            m.add("roll", snare(f, 11, 0.45), 0, start + n - 2 + j / 2, 0.95, 0.45 - 0.3 * j)
+        for j in range(6):
+            m.add("roll", deep(), b - 1, j * M / 8, 0.6 + 0.05 * j)
+        m.add("fx", riser(n * self.s.S * 0.99), 0, start, 0.8)
+
+    def landing(self, b):
+        """Leave only the voice for one beat, then land with brass, an 808 and a shout."""
+        s, m = self.s, self.m
+        i, j, w = s.at(b, -self.gap), s.at(b), 330
+        hole = np.ones(s.N)
+        hole[i:j] = 0
+        hole[i - w : i] = np.linspace(1, 0, w)
+        thin = s.span((b - 1, b))
+        for k, x in m.b.items():
+            if k in ("vox", "low", "bed"):
+                continue
+            if k in ("roll", "gtr", "bass"):
+                x = x * (1 - thin) + flt(x, "high", 190, 2, True) * thin * (0.7 if k == "gtr" else 1)
+            m.b[k] = x * hole[:, None]
+        m.k = [(p, g) for p, g in m.k if not i - w <= p < j - 50]
+        thud = flt(noise(0.7), "low", 2400) * np.exp(-tt(0.7) * 9)
+        m.add("hit", 0.4 * thud / np.abs(thud).max(), b)
+        m.add("hit", heavy(), b, 0, 0.75)
+        for q in range(3):
+            m.add("hit", crew(q), b, 0, 0.42)
+        r = s.roots(b)[0]
+        m.add("hit", flt(braam(0.875 * s.BAR, r - 39), "high", 130, 4), b, 0, 1.3)
+        m.add("hit", anvil(), b, 0, 0.4)
+        m.add("bass", sub808([(0, r + 12), (0.05, r), (0.72, r), (1, r - 12)], 0.66 * s.BAR, 7.0, 0.25, 1.0), b, 0, 2.0)
+
+    def accents(self, drops):
+        """Crashes and booms that mark the sections, but never on top of a landing."""
+        m, s = self.m, self.s
+        for n, x in enumerate(s.sections):
+            a = x["start"]
+            if x["type"] in GROOVES and a not in drops:
+                m.add("fx", crash(), a, 0, 0.7)
+            if x["type"] in LOUD:
+                for i in range(4, x["count"], 4):
+                    m.add("fx", crash(), a + i, 0, 0.65)
+            if x["type"] == "verse" and n and s.sections[n - 1]["type"] == "post":
+                m.add("fx", riser(s.BAR), a - 1, 0, 0.6)
+                m.add("fx", boom(), a, 0, 0.85)
+        m.add("fx", crash(), s.NB, 0, 0.8)
+        m.add("fx", boom(), s.NB, 0, 0.85)
+
+    def build(self):
+        self.stems()
+        self.echoes()
+        drops = self.drops()
+        for sec, i, b in self.bars():
+            kind = sec["type"]
+            if kind in GROOVES:
+                getattr(self, self.style)(sec, i, b, b in drops)
+            elif kind == "half":
+                self.half(i, b)
+            elif kind in ("quiet", "build"):
+                nearest = min((d - b for d in drops if d > b), default=99)
+                self.quiet(sec, i, b, 1 if nearest == 1 else 0.5 if nearest == 2 else 0)
+        for b in drops:
+            self.late_roll(b)
+        for b in drops:
+            self.landing(b)
+        self.accents(drops)
+        return self
+
+    def render(self, path):
+        """Mix twice if needed so the voice sits the usual distance above the backing."""
+        s = self.s
+        ride = sum((s.span((x["start"], x["start"] + x["count"])) * RIDE.get(x["type"], 0.88) for x in s.sections), np.zeros((s.N, 1)))
+        for b in self.drops():
+            ride = ride * (1 - 0.08 * s.span((b - 1, b)))
+        ride[s.at(s.NB) - 2000 :] = 0.9
+        ride[:2000] = ride[2000]
+        levels = {**LEVELS, **s.plan.get("levels", {})}
+        focus = self.loud if self.loud.any() else np.ones((s.N, 1))
+        for _ in range(3):
+            lead = self.m.render(path, levels, WET, ride, focus)
+            if abs(lead - VOICE_LEAD) < 0.5:
+                break
+            levels["vox"] += float(np.clip(VOICE_LEAD - lead, -3, 3)) * 0.9
+        return round(lead, 1), round(levels["vox"], 1)
