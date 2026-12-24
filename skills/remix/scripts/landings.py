@@ -93,3 +93,17 @@ def room(x, size=2.6):
 
 
 HITS = dict(piano=piano, orchestra=orchestra, strings=strings, drums=drums, gong=gong)
+
+
+def kick(r, own):
+    """Nothing but the kick drum of the song."""
+    return stack(0.5, (own[:, None], 1.0, PRE))
+
+
+def bassdrum(r, own):
+    """The kick drum of the song with one concert bass drum under it."""
+    low = shot("gran", 1.2, near(r, GRAN))
+    return stack(1.3, (own[:, None], 1.0, PRE), (low / np.abs(low).max(), 0.9, 0.0))
+
+
+PLAIN = dict(kick=kick, bassdrum=bassdrum)

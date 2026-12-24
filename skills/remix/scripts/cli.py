@@ -87,7 +87,7 @@ def cmd_prepare(args):
 
 def load(path):
     """Read a plan and stop with a clear message when it cannot be rendered."""
-    from landings import HITS
+    from landings import HITS, PLAIN
 
     plan = json.loads(Path(path).read_text())
     last = max(int(k) for k in plan["roots"])
@@ -98,7 +98,7 @@ def load(path):
             problems.append(f"unknown type {sec['type']}, use one of {', '.join(KINDS)}")
         if not 0 <= a <= b <= last:
             problems.append(f"bars {a}-{b} are outside 0-{last}")
-    problems += [f"unknown hit {h}, use one of {', '.join(HITS)}" for h in plan.get("hits", []) if h not in HITS]
+    problems += [f"unknown hit {h}, use one of {', '.join((*PLAIN, *HITS))}" for h in plan.get("hits", []) if h not in HITS and h not in PLAIN]
     if plan["steps"] not in (12, 16) or plan.get("style", "drill") not in ("drill", "jersey"):
         problems.append("steps must be 12 or 16 and style drill or jersey")
     if problems:

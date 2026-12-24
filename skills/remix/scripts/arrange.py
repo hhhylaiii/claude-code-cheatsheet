@@ -1,8 +1,8 @@
 """Turn a plan into a full arrangement in the drill or Jersey Club style."""
 import numpy as np
 
-from landings import HITS, drum, glue, room, stack
-from mixer import DRUM_SPEED, Mix, voice
+from landings import HITS, PLAIN, drum, glue, room, stack
+from mixer import DRUM_SPEED, Mix, squeeze, voice
 from patterns import DRILL, JERSEY
 from polish import clear, spread
 from sampler import PRE, TICK, swell, tick
@@ -240,18 +240,21 @@ class Arrangement:
         m.k = [(p, g) for p, g in m.k if not i - w <= p < j - 50]
 
     def landing(self, b, kind):
-        """Empty the last beat, then bring the whole groove back at once with an instrument hit on top."""
+        """Empty the last beat, then bring the whole groove back at once with an instrument or a plain drum on top."""
         s, m = self.s, self.m
         self.before(b)
         j, r, n = s.at(b), s.roots(b)[0], int(self.gap * s.S * SR)
-        minor = s.plan.get("minor")
+        minor, early = s.plan.get("minor"), PRE / s.S
         third = None if minor is None else 3 if s.source[b] in minor else 4
-        blast, early = glue(HITS[kind](s.BAR, r, self.M, third)), PRE / s.S
+        if kind in PLAIN:
+            m.add("hit", PLAIN[kind](r, squeeze(self.kick if self.style == "jersey" else deep())), b, -early)
+            return
         duck = np.ones(s.N)
         duck[j : j + n] = 0.6 + 0.4 * np.linspace(0, 1, n) ** 2.5
         for k in ("bed", "lead"):
             if k in m.b:
                 m.b[k] = m.b[k] * duck[:, None]
+        blast = glue(HITS[kind](s.BAR, r, self.M, third))
         t = np.maximum(0, np.arange(len(blast)) / SR - PRE - 0.1)
         blast = flt(blast, "high", 120, 4) * np.exp(-t * 3.2)[:, None]
         pick = flt(glue(stack(1.0, *drum(r))), "high", 140, 4)

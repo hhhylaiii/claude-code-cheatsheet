@@ -117,6 +117,7 @@ remix who plan.json 6 13 --bright
 | 拔聲、滾奏 | `levels.roll`；進場時間在 `arrange.py` 的 `late_roll` |
 | 進副歌更炸 | `levels.hit` +1.5；或讓前一段更空 |
 | 炸得不夠爽 | 先看副歌後面的鼓夠不夠重（`groove holds after it`、`not boxy`），不要先加大爆炸聲；再試 `levels.hit` +1 |
+| 進副歌太雜、只要大鼓 | `hits` 改成 `["kick"]`，要厚一點用 `bassdrum`；`levels` 照 `references/plan.md` 那一段設 |
 | 炸那下的聲音換一個 | `hits` 換種類；要新的就加真實樂器錄音，不要用合成音效 |
 | 快一點 | `rate256` +6 到 +13（約 +4 到 +8 BPM），人聲音高不變；上限約 311 |
 | 從 1:02 開始 | 查表格那一秒是第幾小節，改第一段的 `bars` |
