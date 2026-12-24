@@ -2,7 +2,7 @@
 name: remix
 description: >-
   給一首歌名，做出一支運動用的 remix mp3：找到電腦裡的音樂檔 → 分離人聲 → 自動抓速度、拍號、和弦 →
-  排段落 → 合成鼓、808、銅管 → 混音 → 量測驗收 → 打開資料夾。預設又重又酷的 Drill，另附 Jersey Club 供挑選。
+  排段落 → 合成鼓和 808、進副歌用真實樂器重擊 → 混音 → 量測驗收 → 打開資料夾。預設又重又酷的 Drill，另附 Jersey Club 供挑選。
   用法：/remix <歌名> [歌手] [--style drill|jersey] [補充要求]。
   觸發：「幫我 remix 這首」「把這首混成運動可以聽的」「用同樣的風格做這首」，或對既有 remix 提出修改
   （鼓大一點、副歌更炸、從 1:02 開始、速度調快）。
@@ -66,6 +66,8 @@ remix prepare "<檔案>" --title "<歌名>" --artist "<歌手>"
 - 骨架：`quiet → build → drop → post → verse → half → verse → build → last → out`。
 - 總長 1:15–2:30。原曲拖沓的地方直接跳過；`bars` 可以剪、可以換順序。
 - `last` 用原曲最滿的那次副歌。
+- `hits` 是每次進副歌炸那一下的聲音，照順序用。`prepare` 會先填三個別首歌少用的，通常照用就好。
+  同一首的三下要不一樣，也不要和上一首同一組。種類見 `references/plan.md`。
 
 ## 4. 產生兩個版本
 
@@ -82,6 +84,7 @@ remix render plan-jersey.json --tag Jersey-Club
 | FAIL | 先試 |
 | --- | --- |
 | `jump from the gap`、`louder than the roll`、`midrange jump` | 副歌起點差一小節；或前一段本來就很滿，把前一段改成 `build` 或換成較安靜的小節 |
+| `sub above the groove` | `levels.sub` +2；還是不夠就換 `hits` |
 | `voice above backing` | `levels.vox` 加減 1–2 |
 | `original drums against grid` | 拍號或第一拍抓錯，回到第 2 步 |
 
@@ -106,6 +109,8 @@ remix who plan.json 6 13 --bright
 | 片、鈸、嚓嚓聲 | `levels.hat` ±3 |
 | 拔聲、滾奏 | `levels.roll`；進場時間在 `arrange.py` 的 `late_roll` |
 | 進副歌更炸 | `levels.hit` +1.5；或讓前一段更空 |
+| 炸得不夠爽 | 先看 `sub above the groove`，再試 `landing` 換 `space` 或 `run`、`levels.hit` +1 |
+| 炸那下的聲音換一個 | `hits` 換種類；要新的就加真實樂器錄音，不要用合成音效 |
 | 快一點 | `rate256` +6 到 +13（約 +4 到 +8 BPM），人聲音高不變；上限約 311 |
 | 從 1:02 開始 | 查表格那一秒是第幾小節，改第一段的 `bars` |
 | 接話難聽 | 只用整句原唱的電話音回音，不要做切碎的人聲旋律 |

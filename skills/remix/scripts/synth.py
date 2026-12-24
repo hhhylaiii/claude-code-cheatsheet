@@ -2,11 +2,11 @@
 from functools import lru_cache
 
 import numpy as np
+from scipy.ndimage import maximum_filter1d, uniform_filter1d
 from scipy.signal import butter, lfilter, sosfilt, sosfiltfilt
 
 SR = 44100
 R = np.random.default_rng(11)
-BRASS_SEED = 18
 
 
 def hz(m):
@@ -182,24 +182,6 @@ def crew(q):
     return np.stack([np.interp(i, np.arange(len(x)), x[:, c]) for c in (0, 1)], 1)
 
 
-def braam(d, shift=0, seed=BRASS_SEED):
-    """A dark, growling low brass hit that sags in pitch at the end."""
-    t, phase = tt(d), np.random.default_rng(seed)
-    f = lambda n, c: hz(n + shift + c - 1.6 * np.clip((t / d - 0.55) / 0.45, 0, 1) ** 2)
-    x = np.stack([sum(w * saw(f(n, side * c), d, phase.random()) for n, w in ((27, 0.8), (39, 1), (46, 0.7), (51, 0.6)) for c in (0.05, 0.13)) for side in (-1, 1)], 1)
-    x = morph(x, (260, 900, 2600), np.minimum(1, t / 0.05) * np.exp(-t * 0.8))
-    x = np.tanh(3.2 * x / np.abs(x).max()) * np.exp(-t * 0.7)[:, None]
-    return fade(x, 0.002, 0.12)
-
-
-def anvil(d=0.9):
-    """A cold metal strike."""
-    t = tt(d)
-    x = sum(w * np.sin(2 * np.pi * f * t) * np.exp(-t * q) for f, w, q in ((311, 1, 7), (524, 0.8, 9), (873, 0.7, 11), (1410, 0.5, 14), (2290, 0.35, 18)))
-    x = np.tanh(2 * x) + 0.6 * flt(noise(d), "band", [900, 4200]) * np.exp(-t * 60)
-    return fade(x / np.abs(x).max(), 0.0004, 0.1)
-
-
 def comp(x, thr, ratio, att=0.004, rel=0.12):
     p = (x**2).mean(1) if x.ndim > 1 else x**2
     a, r = np.exp(-1 / (att * SR)), np.exp(-1 / (rel * SR))
@@ -207,3 +189,10 @@ def comp(x, thr, ratio, att=0.004, rel=0.12):
     e = np.sqrt(np.maximum(fast, slow)) + 1e-9
     g = np.minimum(1, (db(thr) / e) ** (1 - 1 / ratio))
     return x * (g[:, None] if x.ndim > 1 else g)
+
+
+def limit(x, ceiling, window=0.03):
+    """Turn peaks down smoothly before they arrive, so loud hits stay clean."""
+    size = int(window * SR)
+    gain = np.minimum(1, ceiling / (maximum_filter1d(np.abs(x).max(1), size) + 1e-9))
+    return x * uniform_filter1d(gain, size // 2)[:, None]

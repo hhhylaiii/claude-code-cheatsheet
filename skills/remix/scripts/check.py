@@ -7,7 +7,7 @@ from analysis import attacks, level, mode
 from mixer import LEAD
 from synth import SR, flt
 
-LIMITS = dict(contrast=8.0, roll=2.0, grid=6.0, loudness=0.6)
+LIMITS = dict(contrast=8.0, sub=3.0, roll=2.0, grid=6.0, loudness=0.6)
 
 
 def clock(t):
@@ -52,6 +52,10 @@ def report(path, song, drops, lead, target):
         results.append((f"drop at {clock(song.seconds(b))}: louder than the roll", f"{hit - roll:.1f} dB", hit - roll >= LIMITS["roll"]))
         mid = level(mids[song.at(b) : song.at(b, M / 4)]) - level(mids[song.at(b, -M) : song.at(b, -M // 4)])
         results.append((f"drop at {clock(song.seconds(b))}: midrange jump", f"{mid:.1f} dB", mid >= 1.0))
+        subs = flt(x, "band", [28, 65], 4, True)
+        beat = lambda bar: level(subs[song.at(bar) + int(0.06 * SR) : song.at(bar) + int(0.5 * SR)])
+        deep = beat(b) - np.mean([beat(b + n) for n in (1, 2, 3)])
+        results.append((f"drop at {clock(song.seconds(b))}: sub above the groove", f"{deep:.1f} dB", deep >= LIMITS["sub"]))
     for name, value, good in results:
         print(f"{'PASS' if good else 'FAIL'}  {name}: {value}")
     return all(good for *_, good in results)

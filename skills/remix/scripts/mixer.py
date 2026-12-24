@@ -3,11 +3,11 @@ import numpy as np
 from scipy.io import wavfile
 from scipy.signal import fftconvolve, lfilter, resample_poly
 
-from synth import SR, comp, db, fade, flt, noise, tt
+from synth import SR, comp, db, fade, flt, limit, noise, tt
 
 LEAD, RING, JOIN = 0.005, 3.0, 1764
-PEAK_BUSES = ("kick", "snr", "roll", "hat", "fx", "hey", "hit")
-UNDUCKED = ("kick", "snr", "roll", "vox", "low", "fx", "hey", "hit")
+PEAK_BUSES = ("kick", "snr", "roll", "hat", "fx", "hey", "hit", "sub")
+UNDUCKED = ("kick", "snr", "roll", "vox", "low", "fx", "hey", "hit", "sub")
 DRUM_BUSES = ("kick", "snr", "hat", "roll", "hey")
 DRUM_SPEED = 150 / 140
 
@@ -139,6 +139,7 @@ class Mix:
         tap, e = int(self.s.BAR / 4 * SR), flt(stems["vox"], "band", [500, 4500])
         y += sum(np.roll(e[:, ::-1] if j % 2 else e, tap * (j + 1), 0) * 0.07 * 0.5**j for j in range(3))
         y = comp(flt(y, "high", 30) * ride, -3, 2.0, 0.012, 0.16)
+        y = limit(y, 1.4)
         y = resample_poly(np.tanh(0.95 * resample_poly(y, 2, 1)), 1, 2)[:n]
         y = fade(y[: self.s.at(self.s.NB) + int(1.9 * SR)], 0.001, 0.8)
         wavfile.write(path, SR, (0.9 * y / np.abs(y).max()).astype(np.float32))

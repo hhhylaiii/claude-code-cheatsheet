@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import random
 import re
 import subprocess
 import sys
@@ -14,12 +15,21 @@ import stems
 
 KINDS = ("intro", "quiet", "build", "drop", "post", "verse", "half", "calm", "last", "out")
 MIDI = {"C": 36, "C#": 37, "D": 38, "Eb": 39, "E": 40, "F": 41, "F#": 42, "G": 43, "Ab": 32, "A": 33, "Bb": 34, "B": 35}
-TARGET = -9.8
+TARGET = -11.0
 
 
 def folder(title):
     root = Path(os.environ.get("REMIX_HOME", Path.home() / "Music"))
     return root / f"{re.sub(r'[\\/:*?\"<>|\s]+', '-', title).strip('-')}-remix"
+
+
+def fresh_hits(home):
+    """Pick the three landing hits that the other songs on this machine used least."""
+    from landings import HITS
+
+    plans = [p for p in home.parent.glob("*-remix/製作檔/plan.json") if p.parent.parent != home]
+    used = [h for p in plans for h in json.loads(p.read_text()).get("hits", [])]
+    return sorted(random.Random(home.name).sample(sorted(HITS), len(HITS)), key=used.count)[:3]
 
 
 def cmd_find(args):
@@ -64,7 +74,7 @@ def cmd_prepare(args):
         stamp.write_text(identity)
     info = analysis.analyse(work, args.bar, args.steps, args.shift)
     (notes / "analysis.json").write_text(json.dumps(info, ensure_ascii=False, default=float))
-    plan = {"title": args.title, "artist": args.artist, "source": str(source), "work": str(work), "style": "drill", **{k: info[k] for k in ("steps", "bar_seconds", "first_bar", "rate256")}, "sections": [], "levels": {}, "roots": {str(b["bar"]): b["roots"] for b in info["bars"]}}
+    plan = {"title": args.title, "artist": args.artist, "source": str(source), "work": str(work), "style": "drill", **{k: info[k] for k in ("steps", "bar_seconds", "first_bar", "rate256")}, "sections": [], "hits": fresh_hits(home), "levels": {}, "minor": [b["bar"] for b in info["bars"] if b["chords"][0].endswith("m")], "roots": {str(b["bar"]): b["roots"] for b in info["bars"]}}
     path = notes / "plan.json"
     if path.exists():
         path.rename(notes / f"plan-before-{int(time.time())}.json")
@@ -77,6 +87,8 @@ def cmd_prepare(args):
 
 def load(path):
     """Read a plan and stop with a clear message when it cannot be rendered."""
+    from landings import HITS
+
     plan = json.loads(Path(path).read_text())
     last = max(int(k) for k in plan["roots"])
     problems = [] if plan["sections"] else ["sections is empty"]
@@ -86,6 +98,9 @@ def load(path):
             problems.append(f"unknown type {sec['type']}, use one of {', '.join(KINDS)}")
         if not 0 <= a <= b <= last:
             problems.append(f"bars {a}-{b} are outside 0-{last}")
+    problems += [f"unknown hit {h}, use one of {', '.join(HITS)}" for h in plan.get("hits", []) if h not in HITS]
+    if plan.get("landing", "space") not in ("space", "run"):
+        problems.append("landing must be space or run")
     if plan["steps"] not in (12, 16) or plan.get("style", "drill") not in ("drill", "jersey"):
         problems.append("steps must be 12 or 16 and style drill or jersey")
     if problems:
@@ -145,7 +160,7 @@ def cmd_who(args):
     stems.stretch(Path(plan["work"]), plan["rate256"])
     piece = Arrangement(Song(plan, Path(plan["work"]))).build()
     levels, times = {**LEVELS, **plan["levels"]}, np.arange(args.start, args.end, 0.5)
-    names = dict(vox="voice", low="low voice", kick="kick", snr="snare/clap", roll="build drums", hat="cymbals", hey="shouts", fx="riser/crash", bass="808 bass", lead="pads", gtr="song (quiet parts)", bed="song (loud parts)", hit="landing hit")
+    names = dict(vox="voice", low="low voice", kick="kick", snr="snare/clap", roll="build drums", hat="cymbals", hey="shouts", fx="riser/crash", bass="808 bass", lead="pads", gtr="song (quiet parts)", bed="song (loud parts)", hit="landing hit", sub="landing sub")
     print("seconds".ljust(20) + "".join(f"{t:6.1f}" for t in times))
     for bus in piece.m.b:
         x = piece.m.leveled(bus, levels[bus])
